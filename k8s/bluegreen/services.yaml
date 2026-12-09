@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: app-bluegreen-active
+  namespace: taller-rollouts
+spec:
+  selector:
+    app: app-bluegreen
+  ports:
+    - port: 80
+      targetPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: app-bluegreen-preview
+  namespace: taller-rollouts
+spec:
+  selector:
+    app: app-bluegreen
+  ports:
+    - port: 80
+      targetPort: 80

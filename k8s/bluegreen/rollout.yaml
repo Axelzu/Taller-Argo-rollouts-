@@ -1,0 +1,45 @@
+# Rollout con estrategia BLUE-GREEN
+# - activeService: recibe el tráfico de producción (versión "blue"/estable).
+# - previewService: expone la nueva versión ("green") para validarla.
+# - autoPromotionEnabled: false -> la promoción es MANUAL.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: app-bluegreen
+  namespace: taller-rollouts
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: app-bluegreen
+  template:
+    metadata:
+      labels:
+        app: app-bluegreen
+    spec:
+      containers:
+        - name: app
+          image: taller-app:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 80
+            periodSeconds: 3
+            failureThreshold: 2
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+  strategy:
+    blueGreen:
+      activeService: app-bluegreen-active
+      previewService: app-bluegreen-preview
+      autoPromotionEnabled: false
+      scaleDownDelaySeconds: 30
