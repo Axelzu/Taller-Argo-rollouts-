@@ -1,0 +1,11 @@
+# Pod auxiliar para generar tráfico dentro del clúster y ver qué versión responde.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: curl
+  namespace: taller-rollouts
+spec:
+  containers:
+    - name: curl
+      image: curlimages/curl:8.11.1
+      command: ["sleep", "infinity"]
