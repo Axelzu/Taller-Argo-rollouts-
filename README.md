@@ -1,0 +1,110 @@
+# Taller Argo Rollouts – Despliegue progresivo (Canary y Blue-Green)
+
+Tarea individual: implementación de despliegues progresivos en Kubernetes con **Argo Rollouts**, usando las estrategias **Canary** (incrementos de 20 %) y **Blue-Green**, con promoción manual y rollback.
+
+**Autor:** Alexander Cahueñas
+
+## Requisitos cumplidos
+
+| # | Condición | Implementación |
+|---|-----------|----------------|
+| 1 | Usar `Rollout` en lugar de `Deployment` | `k8s/canary/rollout.yaml`, `k8s/bluegreen/rollout.yaml` |
+| 2 | Canary con incrementos de 20 % | `setWeight: 20 → 40 → 60 → 80 → 100` (5 réplicas) |
+| 3 | Pausas entre etapas | Un paso `pause` después de cada `setWeight` |
+| 4 | Duración de pausa para validar | `pause: {}` (indefinida) en 20 % y 80 %; `pause: {duration: 2m}` en 40 % y 60 % |
+| 5 | Imágenes diferenciadas v1 / v2 | `taller-app:v1` (azul), `taller-app:v2` (verde), `taller-app:v3` (con fallo) |
+| 6 | Promoción manual | `kubectl argo rollouts promote` / `autoPromotionEnabled: false` |
+| 7 | Rollback | `kubectl argo rollouts abort` + `kubectl argo rollouts undo` |
+
+## Estructura
+
+```
+app/                  Dockerfile y página web de la aplicación (v1, v2, v3)
+k8s/namespace.yaml    Namespace taller-rollouts
+k8s/curl-pod.yaml     Pod auxiliar para generar tráfico de prueba
+k8s/canary/           Rollout Canary + Service
+k8s/bluegreen/        Rollout Blue-Green + Services active / preview
+scripts/              Instalación de Argo Rollouts, build de imágenes, tráfico
+capturas/             Evidencias del proceso
+informe/              Informe final (.docx)
+```
+
+## Entorno
+
+- minikube v1.39.0 (driver Docker) – Kubernetes v1.37.0
+- Argo Rollouts v1.11.0 + plugin `kubectl argo rollouts` v1.11.0
+
+## Pasos
+
+### 1. Instalar Argo Rollouts
+
+```powershell
+kubectl create namespace argo-rollouts
+kubectl apply --server-side -n argo-rollouts -f https://github.com/argoproj/argo-rollouts/releases/download/v1.11.0/install.yaml
+kubectl argo rollouts version
+```
+
+### 2. Construir las imágenes y cargarlas en minikube
+
+```powershell
+./scripts/build-images.ps1
+```
+
+### 3. Canary
+
+```powershell
+kubectl apply -f k8s/namespace.yaml
+kubectl apply -f k8s/canary/
+kubectl apply -f k8s/curl-pod.yaml
+
+# Nueva versión
+kubectl argo rollouts set image app-canary app=taller-app:v2 -n taller-rollouts
+kubectl argo rollouts get rollout app-canary -n taller-rollouts --watch
+
+# Validar tráfico (qué versión responde)
+kubectl exec -n taller-rollouts curl -- sh -c 'for i in $(seq 1 50); do curl -s http://app-canary/version; done | sort | uniq -c'
+
+# Promoción manual (en las pausas indefinidas de 20 % y 80 %)
+kubectl argo rollouts promote app-canary -n taller-rollouts
+```
+
+### 4. Rollback (simulación de un problema)
+
+```powershell
+# v3 no expone /health: la readinessProbe falla y el pod nunca recibe tráfico
+kubectl argo rollouts set image app-canary app=taller-app:v3 -n taller-rollouts
+
+# Abortar: todo el tráfico vuelve a la versión estable
+kubectl argo rollouts abort app-canary -n taller-rollouts
+
+# Volver a la revisión anterior
+kubectl argo rollouts undo app-canary -n taller-rollouts
+```
+
+### 5. Blue-Green
+
+```powershell
+kubectl apply -f k8s/bluegreen/
+kubectl argo rollouts set image app-bluegreen app=taller-app:v2 -n taller-rollouts
+# v2 queda en preview y v1 sigue activa hasta promover
+kubectl argo rollouts promote app-bluegreen -n taller-rollouts
+# Rollback
+kubectl argo rollouts undo app-bluegreen -n taller-rollouts
+kubectl argo rollouts promote app-bluegreen -n taller-rollouts
+```
+
+### Dashboard
+
+```powershell
+kubectl argo rollouts dashboard   # http://localhost:3100
+```
+
+## Resultados Canary (50 peticiones por etapa)
+
+| Peso | Pods v2 / v1 | Respuestas v2 |
+|------|--------------|---------------|
+| 20 % | 1 / 4 | 11 (22 %) |
+| 40 % | 2 / 3 | 22 (44 %) |
+| 60 % | 3 / 2 | 31 (62 %) |
+| 80 % | 4 / 1 | 39 (78 %) |
+| 100 % | 5 / 0 | 50 (100 %) |
