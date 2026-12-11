@@ -2,19 +2,82 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>Taller Argo Rollouts - __VERSION__</title>
+  <title>Inventario TecnoStock - __VERSION__</title>
   <style>
-    body { margin:0; height:100vh; display:flex; align-items:center; justify-content:center;
-           font-family: Segoe UI, Arial, sans-serif; background: __COLOR__; color:#fff; }
-    .card { text-align:center; }
-    h1 { font-size:72px; margin:0; }
-    p  { font-size:22px; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Segoe UI, Arial, sans-serif; background: #f4f6f9; color: #1d2733; }
+    header { background: __COLOR__; color: #fff; padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 24px; }
+    .badge { background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.5); border-radius: 20px; padding: 4px 14px; font-weight: 600; }
+    main { padding: 24px 32px; }
+    .cards { display: flex; gap: 16px; margin-bottom: 18px; }
+    .card { background: #fff; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.12); padding: 14px 20px; flex: 1; }
+    .card small { color: #5b6673; } .card b { display: block; font-size: 26px; margin-top: 4px; }
+    .tools { display: flex; gap: 12px; margin-bottom: 14px; }
+    .tools input { flex: 1; padding: 10px 14px; border: 1px solid #c9d0d8; border-radius: 8px; font-size: 15px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+    th { background: #1d2733; color: #fff; text-align: left; padding: 10px 14px; font-weight: 600; }
+    td { padding: 9px 14px; border-top: 1px solid #e3e7ec; }
+    td.num { text-align: right; } th.num { text-align: right; }
+    .low { color: #c0392b; font-weight: 700; }
+    .tag { font-size: 12px; background: #fde2e1; color: #c0392b; border-radius: 10px; padding: 2px 8px; margin-left: 6px; }
+    footer { padding: 6px 32px 24px; color: #5b6673; font-size: 13px; }
+    footer a { color: #5b6673; }
+    .v2only { display: none; }
+    body.v2 .v2only { display: revert; }
+    body.v2 .tools.v2only { display: flex; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>Versión __VERSION__</h1>
-    <p>Taller Argo Rollouts &mdash; despliegue progresivo (Canary / Blue-Green)</p>
-  </div>
+  <header>
+    <h1>Inventario TecnoStock</h1>
+    <span class="badge">Versión __VERSION__</span>
+  </header>
+  <main>
+    <div class="cards">
+      <div class="card"><small>Productos registrados</small><b id="c-total">-</b></div>
+      <div class="card"><small>Unidades en stock</small><b id="c-unid">-</b></div>
+      <div class="card v2only"><small>Valor del inventario</small><b id="c-valor">-</b></div>
+      <div class="card v2only"><small>Productos con stock bajo</small><b id="c-bajo" class="low">-</b></div>
+    </div>
+    <div class="tools v2only"><input id="q" placeholder="Buscar producto por código, nombre o categoría..."></div>
+    <table>
+      <thead><tr>
+        <th>Código</th><th>Producto</th><th>Categoría</th><th class="num">Stock</th><th class="num">Precio</th>
+        <th class="num v2only">Valor total</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </main>
+  <footer>
+    Atendido por el pod: <b><!--# echo var="hostname" default="(desconocido)" --></b>
+    &nbsp;·&nbsp; Datos: <a href="api/productos.json">/api/productos.json</a>
+    &nbsp;·&nbsp; <a href="monitor.html">Monitor de versiones</a>
+  </footer>
+  <script>
+    const V2 = '__V2__' === 'true';           // v2 agrega: buscador, valor total y alerta de stock bajo
+    if (V2) document.body.classList.add('v2');
+    const money = (n) => '$' + n.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    let data = [];
+    function render() {
+      const q = (document.getElementById('q').value || '').toLowerCase();
+      const list = data.filter(p => !V2 || !q || (p.codigo + ' ' + p.nombre + ' ' + p.categoria).toLowerCase().includes(q));
+      document.getElementById('rows').innerHTML = list.map(p => {
+        const low = V2 && p.stock < 10;
+        return `<tr><td>${p.codigo}</td><td>${p.nombre}${low ? '<span class="tag">stock bajo</span>' : ''}</td><td>${p.categoria}</td>` +
+               `<td class="num${low ? ' low' : ''}">${p.stock}</td><td class="num">${money(p.precio)}</td>` +
+               (V2 ? `<td class="num">${money(p.stock * p.precio)}</td>` : '') + '</tr>';
+      }).join('');
+    }
+    fetch('api/productos.json', { cache: 'no-store' }).then(r => r.json()).then(d => {
+      data = d;
+      document.getElementById('c-total').textContent = d.length;
+      document.getElementById('c-unid').textContent = d.reduce((s, p) => s + p.stock, 0);
+      document.getElementById('c-valor').textContent = money(d.reduce((s, p) => s + p.stock * p.precio, 0));
+      document.getElementById('c-bajo').textContent = d.filter(p => p.stock < 10).length;
+      render();
+    });
+    document.getElementById('q').addEventListener('input', render);
+  </script>
 </body>
 </html>

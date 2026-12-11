@@ -1,0 +1,12 @@
+[
+  { "codigo": "P-001", "nombre": "Laptop 14\" Core i5", "categoria": "Computadoras", "stock": 18, "precio": 689.90 },
+  { "codigo": "P-002", "nombre": "Monitor 24\" Full HD", "categoria": "Monitores", "stock": 25, "precio": 139.50 },
+  { "codigo": "P-003", "nombre": "Teclado mecánico", "categoria": "Periféricos", "stock": 42, "precio": 54.99 },
+  { "codigo": "P-004", "nombre": "Mouse inalámbrico", "categoria": "Periféricos", "stock": 60, "precio": 18.75 },
+  { "codigo": "P-005", "nombre": "Disco SSD 1 TB", "categoria": "Almacenamiento", "stock": 7, "precio": 79.90 },
+  { "codigo": "P-006", "nombre": "Memoria RAM 16 GB", "categoria": "Componentes", "stock": 33, "precio": 45.00 },
+  { "codigo": "P-007", "nombre": "Impresora multifunción", "categoria": "Impresión", "stock": 5, "precio": 219.00 },
+  { "codigo": "P-008", "nombre": "Router Wi-Fi 6", "categoria": "Redes", "stock": 14, "precio": 89.99 },
+  { "codigo": "P-009", "nombre": "Cámara web HD", "categoria": "Periféricos", "stock": 3, "precio": 39.90 },
+  { "codigo": "P-010", "nombre": "Audífonos con micrófono", "categoria": "Audio", "stock": 21, "precio": 29.50 }
+]
