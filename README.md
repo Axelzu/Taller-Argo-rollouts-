@@ -24,7 +24,7 @@ Sistema de inventario sencillo **TecnoStock** (nginx):
 |---|---|---|
 | v1 | Azul | Lista de productos con stock y precio |
 | v2 | Verde | Agrega buscador, valor del inventario y alerta de stock bajo |
-| v3 | Rojo | Con fallo: no expone `/health` (simula un problema) |
+| v3 | Rojo | Con fallo: recibe tráfico pero responde Error 500 (en el monitor se ve en rojo) |
 
 El pie de página muestra qué pod respondió. Inventario: `http://localhost:8001/api/v1/namespaces/taller-rollouts/services/app-canary:80/proxy/`
 
@@ -93,7 +93,7 @@ kubectl argo rollouts promote app-canary -n taller-rollouts
 ### 4. Rollback (simulación de un problema)
 
 ```powershell
-# v3 no expone /health: la readinessProbe falla y el pod nunca recibe tráfico
+# v3 recibe el 20 % del tráfico y responde Error 500: en el monitor aparecen cuadros rojos
 kubectl argo rollouts set image app-canary app=taller-app:v3 -n taller-rollouts
 
 # Abortar: todo el tráfico vuelve a la versión estable

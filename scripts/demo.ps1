@@ -110,11 +110,11 @@ Decir 'Healthy: v2 es la nueva version estable y todo el monitor esta verde. La 
 Esperar 'Presiona Enter para SIMULAR UN PROBLEMA (v3)'
 
 # ---------------------------------------------------------------- 7. fallo
-Titulo 'PASO 7 - Simular un problema: v3 con fallo'
+Titulo 'PASO 7 - Simular un problema: v3 con error (rojo)'
 Ejecutar "kubectl argo rollouts set image app-canary app=taller-app:v3 -n $NS"
-Start-Sleep 15
-Ejecutar "kubectl get pods -n $NS -l app=app-canary"
-Decir 'La v3 tiene un error a proposito: no tiene la ruta /health. Kubernetes revisa esa ruta (readinessProbe) y como falla, el pod queda 0/1 (no listo) y NO recibe trafico. Miren el monitor: no aparece rojo, los usuarios siguen en v2.'
+EsperarRO app-canary { param($j) $j.status.phase -eq 'Paused' -and $j.status.currentStepIndex -eq 1 -and $j.status.readyReplicas -eq 5 -and $j.status.replicas -eq 5 } 'v3 al 20 %'
+Ver app-canary
+Decir 'Desplegue la v3, que tiene un error interno. Kubernetes la ve sana, asi que Argo le da el 20 % del trafico. Miren el monitor: aparecen cuadros ROJOS, son usuarios que reciben error 500. Si recargo el inventario (F5) algunas veces sale la pagina de Error 500. Como el Rollout esta en pausa, solo el 20 % de los usuarios se ve afectado.'
 Esperar 'Presiona Enter para hacer el ROLLBACK (abort)'
 
 # ---------------------------------------------------------------- 8. rollback
@@ -122,7 +122,7 @@ Titulo 'PASO 8 - Rollback: abort + undo'
 Ejecutar "kubectl argo rollouts abort app-canary -n $NS"
 EsperarRO app-canary { param($j) $j.status.phase -eq 'Degraded' } 'abort'
 Ver app-canary
-Decir 'abort cancela la actualizacion: apaga el pod de v3 y todo el trafico se queda en la version estable. Queda en Degraded como aviso de que algo se cancelo.'
+Decir 'abort cancela la actualizacion: apaga el pod de v3 y todo el trafico vuelve a la version estable (v2). En el monitor el rojo deja de aparecer y todo vuelve a verde. Queda en Degraded como aviso de que algo se cancelo.'
 Esperar 'Presiona Enter para el UNDO'
 Ejecutar "kubectl argo rollouts undo app-canary -n $NS"
 EsperarRO app-canary { param($j) $j.status.phase -eq 'Healthy' } 'undo'
