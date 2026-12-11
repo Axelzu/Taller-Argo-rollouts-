@@ -16,10 +16,23 @@ Tarea individual: implementación de despliegues progresivos en Kubernetes con *
 | 6 | Promoción manual | `kubectl argo rollouts promote` / `autoPromotionEnabled: false` |
 | 7 | Rollback | `kubectl argo rollouts abort` + `kubectl argo rollouts undo` |
 
+## Aplicación
+
+Sistema de inventario sencillo **TecnoStock** (nginx):
+
+| Versión | Color | Qué tiene |
+|---|---|---|
+| v1 | Azul | Lista de productos con stock y precio |
+| v2 | Verde | Agrega buscador, valor del inventario y alerta de stock bajo |
+| v3 | Rojo | Con fallo: no expone `/health` (simula un problema) |
+
+El pie de página muestra qué pod respondió. Inventario: `http://localhost:8001/api/v1/namespaces/taller-rollouts/services/app-canary:80/proxy/`
+
 ## Estructura
 
 ```
-app/                  Dockerfile, página web, monitor visual (monitor.html) y nginx (default.conf)
+app/                  Inventario TecnoStock: Dockerfile, index.html, productos.json (API),
+                      monitor visual (monitor.html) y nginx (default.conf)
 k8s/namespace.yaml    Namespace taller-rollouts
 k8s/curl-pod.yaml     Pod auxiliar para generar tráfico de prueba
 k8s/canary/           Rollout Canary + Service

@@ -10,6 +10,7 @@ Set-Location (Split-Path $PSScriptRoot -Parent)
 if (Test-Path 'D:\minikube\bin') { $env:Path += ';D:\minikube\bin' }
 $NS = 'taller-rollouts'
 $MON = 'http://localhost:8001/api/v1/namespaces/taller-rollouts/services/{0}:80/proxy/monitor.html'
+$INV = 'http://localhost:8001/api/v1/namespaces/taller-rollouts/services/{0}:80/proxy/'
 
 function Titulo($t) { Write-Host ''; Write-Host ('=' * 70) -ForegroundColor Cyan; Write-Host "  $t" -ForegroundColor Cyan; Write-Host ('=' * 70) -ForegroundColor Cyan }
 function Decir($t)  { Write-Host ''; Write-Host "QUE DECIR: $t" -ForegroundColor Yellow }
@@ -53,18 +54,19 @@ if (-not (Get-NetTCPConnection -LocalPort 8001 -State Listen -ErrorAction Silent
 if (-not (Get-NetTCPConnection -LocalPort 3100 -State Listen -ErrorAction SilentlyContinue)) { Start-Process -WindowStyle Hidden kubectl -ArgumentList 'argo', 'rollouts', 'dashboard', '-p', '3100' }
 Start-Sleep 4
 if (-not $Auto) {
+  Start-Process ($INV -f 'app-canary')
   Start-Process ($MON -f 'app-canary')
   Start-Process 'http://localhost:3100/rollouts/rollout/taller-rollouts/app-canary'
 }
 Write-Host ''
-Write-Host 'Listo. Se abrieron 2 pestañas: el MONITOR de colores y el DASHBOARD de Argo.' -ForegroundColor Green
+Write-Host 'Listo. Se abrieron 3 pestañas: el INVENTARIO, el MONITOR de colores y el DASHBOARD de Argo.' -ForegroundColor Green
 Write-Host 'Pon la terminal y el navegador lado a lado.' -ForegroundColor Green
 Esperar 'Cuando empieces a exponer, presiona Enter'
 
 # ---------------------------------------------------------------- 1. estado inicial
 Titulo 'PASO 1 - Estado inicial: v1 (azul)'
 Ver app-canary
-Decir 'Esto es un Rollout, no un Deployment. Tiene 5 pods con la version 1. En el monitor cada cuadro es una peticion: todo es azul, o sea, todos los usuarios usan v1.'
+Decir 'La aplicacion es un sistema de inventario (TecnoStock). La version 1 (azul) solo lista los productos. Esta desplegada con un Rollout, no un Deployment, con 5 pods. En el monitor cada cuadro es una peticion: todo es azul, todos los usuarios usan v1.'
 Esperar
 
 # ---------------------------------------------------------------- 2. 20 %
@@ -72,7 +74,7 @@ Titulo 'PASO 2 - Liberar v2 (verde): primer 20 %'
 Ejecutar "kubectl argo rollouts set image app-canary app=taller-app:v2 -n $NS"
 EsperarRO app-canary { param($j) $j.status.phase -eq 'Paused' -and $j.status.currentStepIndex -eq 1 -and $j.status.readyReplicas -eq 5 -and $j.status.replicas -eq 5 } 'etapa 20 %'
 Ver app-canary
-Decir 'Cambie la imagen a v2. Argo NO la manda a todos: creo 1 pod de v2 y dejo 4 de v1, o sea 20 %. En el monitor aparecen cuadros verdes, mas o menos 1 de cada 5. El estado es Paused: se queda esperando a que alguien valide.'
+Decir 'La version 2 del inventario agrega buscador, valor del inventario y alerta de stock bajo. Argo NO la manda a todos: creo 1 pod de v2 y dejo 4 de v1, o sea 20 %. En el monitor aparecen cuadros verdes, mas o menos 1 de cada 5. Si recargo el inventario varias veces, a veces sale la v1 azul y a veces la v2 verde. El estado es Paused: espera a que alguien valide.'
 Esperar 'Presiona Enter para PROMOVER al 40 %'
 
 # ---------------------------------------------------------------- 3. 40 %
@@ -132,12 +134,12 @@ Esperar 'Presiona Enter para la parte BLUE-GREEN'
 
 # ---------------------------------------------------------------- 9. blue-green
 Titulo 'PASO 9 - Blue-Green: v2 en preview'
-if (-not $Auto) { Start-Process ($MON -f 'app-bluegreen-active'); Start-Process ($MON -f 'app-bluegreen-preview') }
+if (-not $Auto) { Start-Process ($INV -f 'app-bluegreen-active'); Start-Process ($INV -f 'app-bluegreen-preview'); Start-Process ($MON -f 'app-bluegreen-active'); Start-Process ($MON -f 'app-bluegreen-preview') }
 Ejecutar "kubectl argo rollouts set image app-bluegreen app=taller-app:v2 -n $NS"
 EsperarRO app-bluegreen { param($j) $j.status.phase -eq 'Paused' -and $j.status.readyReplicas -ge 2 } 'v2 en preview'
 Start-Sleep 3
 Ver app-bluegreen
-Decir 'En Blue-Green hay 2 servicios. ACTIVE es el que usan los usuarios (sigue azul, v1). PREVIEW tiene la version nueva (verde, v2) para probarla. Las dos versiones estan completas al mismo tiempo.'
+Decir 'En Blue-Green hay 2 servicios. ACTIVE es el que usan los usuarios: el inventario sigue en v1 (azul). PREVIEW tiene el inventario v2 (verde) para probar el buscador y la alerta de stock antes de liberarlo. Las dos versiones estan completas al mismo tiempo.'
 Esperar 'Presiona Enter para PROMOVER (cambiar a v2)'
 
 Titulo 'PASO 10 - Blue-Green: promocion'
