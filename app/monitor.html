@@ -63,7 +63,9 @@
       let v = 'error';
       try {
         const r = await fetch('version?t=' + Date.now() + Math.random(), { cache: 'no-store' });
-        if (r.ok) { const t = (await r.text()).trim(); v = COLORS[t] ? t : 'error'; }
+        const t = (await r.text()).trim();
+        if (r.ok) { v = COLORS[t] ? t : 'error'; }
+        else if (t.startsWith('v3')) { v = 'v3'; }   // la v3 responde con HTTP 500: se pinta en rojo
       } catch (e) { v = 'error'; }
       total++;
       cells[(pos + SIZE - 1) % SIZE].classList.remove('new');

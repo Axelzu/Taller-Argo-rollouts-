@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Error 500 - Inventario TecnoStock v3</title>
+  <style>
+    body { margin: 0; font-family: Segoe UI, Arial, sans-serif; background: #f4f6f9; color: #1d2733; }
+    header { background: #c0392b; color: #fff; padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 24px; }
+    .badge { background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.5); border-radius: 20px; padding: 4px 14px; font-weight: 600; }
+    .box { margin: 60px auto; max-width: 640px; background: #fff; border-left: 8px solid #c0392b; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.12); padding: 28px 32px; }
+    .box h2 { margin: 0 0 10px; color: #c0392b; font-size: 40px; }
+    .box p { font-size: 17px; line-height: 1.5; }
+    footer { text-align: center; color: #5b6673; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Inventario TecnoStock</h1>
+    <span class="badge">Versión v3</span>
+  </header>
+  <div class="box">
+    <h2>Error 500</h2>
+    <p><b>No se pudo cargar el inventario.</b><br>
+       La versión v3 tiene un fallo interno y no puede responder a la consulta de productos.</p>
+  </div>
+  <footer>Atendido por el pod: <b><!--# echo var="hostname" default="(desconocido)" --></b></footer>
+</body>
+</html>
