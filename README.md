@@ -19,7 +19,7 @@ Tarea individual: implementación de despliegues progresivos en Kubernetes con *
 ## Estructura
 
 ```
-app/                  Dockerfile y página web de la aplicación (v1, v2, v3)
+app/                  Dockerfile, página web, monitor visual (monitor.html) y nginx (default.conf)
 k8s/namespace.yaml    Namespace taller-rollouts
 k8s/curl-pod.yaml     Pod auxiliar para generar tráfico de prueba
 k8s/canary/           Rollout Canary + Service
@@ -93,18 +93,24 @@ kubectl argo rollouts undo app-bluegreen -n taller-rollouts
 kubectl argo rollouts promote app-bluegreen -n taller-rollouts
 ```
 
-### Dashboard
+### Dashboard y monitor visual
 
 ```powershell
 kubectl argo rollouts dashboard   # http://localhost:3100
+kubectl proxy --port=8001
 ```
 
-## Resultados Canary (50 peticiones por etapa)
+Monitor de colores (un cuadro por respuesta: azul = v1, verde = v2, rojo = v3):
 
-| Peso | Pods v2 / v1 | Respuestas v2 |
-|------|--------------|---------------|
-| 20 % | 1 / 4 | 11 (22 %) |
-| 40 % | 2 / 3 | 22 (44 %) |
-| 60 % | 3 / 2 | 31 (62 %) |
-| 80 % | 4 / 1 | 39 (78 %) |
-| 100 % | 5 / 0 | 50 (100 %) |
+- Canary: http://localhost:8001/api/v1/namespaces/taller-rollouts/services/app-canary:80/proxy/monitor.html
+- Blue-Green: cambiar `app-canary` por `app-bluegreen-active` o `app-bluegreen-preview`
+
+## Resultados Canary (monitor visual, últimas 200 respuestas)
+
+| Peso | Pods v2 / v1 | Tráfico v2 |
+|------|--------------|------------|
+| 20 % | 1 / 4 | 21 % |
+| 40 % | 2 / 3 | 39 % |
+| 60 % | 3 / 2 | 63 % |
+| 80 % | 4 / 1 | 83 % |
+| 100 % | 5 / 0 | 100 % |
