@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Monitor de versiones - Taller Argo Rollouts</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Segoe UI, Arial, sans-serif; background: #f4f6f9; color: #1d2733; }
+    header { background: #1d2733; color: #fff; padding: 14px 28px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 22px; font-weight: 600; }
+    header span { font-size: 14px; opacity: .8; }
+    main { display: flex; gap: 24px; padding: 24px 28px; }
+    .panel { background: #fff; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.12); padding: 18px 20px; }
+    .grid-panel { flex: 1; }
+    .grid-panel h2, .stats h2 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+    #grid { display: grid; grid-template-columns: repeat(25, 1fr); gap: 4px; }
+    .cell { aspect-ratio: 1; border-radius: 4px; background: #e3e7ec; }
+    .cell.new { outline: 2px solid #1d2733; }
+    .stats { width: 330px; }
+    .row { margin-bottom: 14px; }
+    .row .label { display: flex; justify-content: space-between; font-size: 15px; margin-bottom: 4px; }
+    .row .label b { font-size: 16px; }
+    .bar { height: 22px; background: #e3e7ec; border-radius: 5px; overflow: hidden; }
+    .bar div { height: 100%; width: 0; transition: width .3s; }
+    .dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+    .total { font-size: 13px; color: #5b6673; margin-top: 18px; border-top: 1px solid #e3e7ec; padding-top: 12px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Monitor de versiones &mdash; Taller Argo Rollouts</h1>
+    <span id="svc"></span>
+  </header>
+  <main>
+    <section class="panel grid-panel">
+      <h2>Últimas 200 peticiones a /version (cada cuadro es una respuesta)</h2>
+      <div id="grid"></div>
+    </section>
+    <section class="panel stats">
+      <h2>Reparto del tráfico</h2>
+      <div id="rows"></div>
+      <div class="total" id="total"></div>
+    </section>
+  </main>
+  <script>
+    const COLORS = { v1: '#1e6fd9', v2: '#1f9d55', v3: '#c0392b', error: '#6b7280' };
+    const LABELS = { v1: 'v1 (azul)', v2: 'v2 (verde)', v3: 'v3 (con fallo)', error: 'Error' };
+    const SIZE = 200;
+    const grid = document.getElementById('grid');
+    const cells = [];
+    for (let i = 0; i < SIZE; i++) { const c = document.createElement('div'); c.className = 'cell'; grid.appendChild(c); cells.push(c); }
+    const rows = document.getElementById('rows');
+    for (const k of Object.keys(COLORS)) {
+      rows.insertAdjacentHTML('beforeend',
+        `<div class="row"><div class="label"><span><span class="dot" style="background:${COLORS[k]}"></span>${LABELS[k]}</span><b id="p-${k}">0 %</b></div>` +
+        `<div class="bar"><div id="b-${k}" style="background:${COLORS[k]}"></div></div></div>`);
+    }
+    document.getElementById('svc').textContent = location.pathname.includes('preview') ? 'Service: preview'
+      : location.pathname.includes('active') ? 'Service: active' : 'Service: ' + (location.pathname.match(/services\/([^:/]+)/) || [, location.host])[1];
+
+    const history = []; let pos = 0, total = 0;
+    async function tick() {
+      let v = 'error';
+      try {
+        const r = await fetch('version?t=' + Date.now() + Math.random(), { cache: 'no-store' });
+        if (r.ok) { const t = (await r.text()).trim(); v = COLORS[t] ? t : 'error'; }
+      } catch (e) { v = 'error'; }
+      total++;
+      cells[(pos + SIZE - 1) % SIZE].classList.remove('new');
+      cells[pos].style.background = COLORS[v];
+      cells[pos].classList.add('new');
+      pos = (pos + 1) % SIZE;
+      history.push(v); if (history.length > SIZE) history.shift();
+      const n = history.length;
+      for (const k of Object.keys(COLORS)) {
+        const c = history.filter(x => x === k).length;
+        const pct = Math.round(c * 100 / n);
+        document.getElementById('p-' + k).textContent = pct + ' %  (' + c + ')';
+        document.getElementById('b-' + k).style.width = pct + '%';
+      }
+      document.getElementById('total').innerHTML = 'Peticiones totales: <b>' + total + '</b><br>Ventana analizada: últimas ' + n + ' respuestas';
+      setTimeout(tick, 60);
+    }
+    tick();
+  </script>
+</body>
+</html>

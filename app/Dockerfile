@@ -9,7 +9,10 @@ ARG VERSION=v1
 ARG COLOR=1e6fd9
 ARG BROKEN=false
 
+COPY default.conf /etc/nginx/conf.d/default.conf
 COPY index.html /usr/share/nginx/html/index.html
+# Monitor visual: consulta /version continuamente y pinta un cuadro por respuesta
+COPY monitor.html /usr/share/nginx/html/monitor.html
 
 RUN sed -i "s/__VERSION__/${VERSION}/g; s/__COLOR__/#${COLOR}/g" /usr/share/nginx/html/index.html \
  && echo "${VERSION}" > /usr/share/nginx/html/version \
