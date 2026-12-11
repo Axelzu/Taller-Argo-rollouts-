@@ -34,6 +34,15 @@ informe/              Informe final (.docx)
 - minikube v1.39.0 (driver Docker) – Kubernetes v1.37.0
 - Argo Rollouts v1.11.0 + plugin `kubectl argo rollouts` v1.11.0
 
+## Demo guiada (exposición)
+
+```powershell
+.\scripts\demo.ps1              # Canary + rollback + Blue-Green, avanza con Enter
+.\scripts\demo.ps1 -SinBlueGreen # versión corta
+```
+
+El script enciende Docker/minikube si hace falta, deja todo en v1, abre el monitor y el dashboard, y en cada paso muestra lo que se está haciendo.
+
 ## Pasos
 
 ### 1. Instalar Argo Rollouts
